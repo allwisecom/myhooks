@@ -11,7 +11,9 @@ type Props = {
 //   return <button onClick={props.onReset}>reset</button>;
 // }
 
-//With memo function - avoid child component to rerendering.
+//With memo function - avoid children component of rerendering.
+//inputs = props -- memo() with usecallback()
+//When input changes only then it should rerender.
 //memo is a higher-order component that memoizes the result of a component, meaning that it will only re-render if its props change. In this case, the Reset component will only re-render if the onReset prop changes, which can help improve performance by preventing unnecessary re-renders of the Reset component when the PersonScore component re-renders due to state changes.
 export const Reset = memo(function Reset(props: Props) {
   console.log('Reset component rendered');

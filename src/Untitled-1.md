@@ -75,3 +75,18 @@ navigation programatically - useNavigate() - hook
 form navigation
 
 lazy loading - suspense & await.
+
+useState -> its not immediate change, it is just before component render
+
+useReducer -> when the new state change is based on existing state, you want calculate - immediate change
+
+useState () - updated state immediately - no - before next render.
+
+useReducer() - immediate changes. - new state depends on an 'Earlier state'
+
+// events -> State (change) -> components(re-render) -> UI update
+
+// useReducer - oesnt wait for the update just before the next render - way before that -- immediate
+// used in cases where your new state is 'based on an old state(real-time,immediate,precise,safe)'.
+
+Install redux dev tools extension for chrome .. --------------->

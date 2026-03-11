@@ -1,6 +1,33 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { useEffect, useRef, useState, useReducer, useMemo, useCallback } from 'react';
 import { getPerson } from './getPerson';
 import { Reset } from './Reset';
+
+type State = {
+  name: string | undefined;
+  score: number;
+  loading: boolean;
+};
+//usestate
+type Action =
+  | { type: 'initialize'; name: string }
+  | { type: 'increament' }
+  | { type: 'decrement' }
+  | { type: 'reset' };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'initialize':
+      return { ...state, name: action.name, loading: false };
+    case 'increament':
+      return { ...state, score: state.score + 1 };
+    case 'decrement':
+      return { ...state, score: state.score - 1 };
+    case 'reset':
+      return { ...state, score: 0 };
+    default:
+      return state;
+  }
+}
 
 function sillyExpensiveFunction() {
   console.log('Executing silly expensive function');
@@ -14,21 +41,36 @@ function sillyExpensiveFunction() {
 }
 
 export function PersonScore() {
-  const [name, setName] = useState<string | undefined>();
-  const [score, setScore] = useState(0);
-  const [loading, setLoading] = useState<boolean>(true);
+  // const [name, setName] = useState<string | undefined>();
+  // const [score, setScore] = useState(0);
+  // const [loading, setLoading] = useState<boolean>(true);
+
+  const [{ name, score, loading }, dispatch] = useReducer(reducer, {
+    name: undefined,
+    score: 0,
+    loading: true,
+  });
+
+  //dispatch is like setter method which we use in useState, but here we have only one dispatch method for all the state variables and we can dispatch different actions to update the state based on the action type and payload.
+  //dispatch --> reducer --> new state --> re-render
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
-  //then()
   useEffect(() => {
-    //fetch the person's score from an API or database
-    //update the state with the fetched score
     getPerson().then((person) => {
-      setLoading(false); //on console the value is true, but after loading the page value gets updated to UI
-      setName(person.name);
-      console.log('state values are: ', loading, name); // state changes are not immediately reflected in the console log because setState is asynchronous. When you call setName(person.name), it schedules an update to the name state variable, but it does not immediately change the value of name. Therefore, when you log the state values right after calling setName, you will see the old values of loading and name instead of the updated ones. To see the updated state values, you can use a useEffect hook that depends on the name state variable, or you can log the values inside the then() callback after setting the state.
+      dispatch({ type: 'initialize', name: person.name });
     });
-  }, []); //the empty array as the second argument means that this effect will only run once, when the component mounts
+  }, []);
+
+  //then()
+  // useEffect(() => {
+  //   //fetch the person's score from an API or database
+  //   //update the state with the fetched score
+  //   getPerson().then((person) => {
+  //     setLoading(false); //on console the value is true, but after loading the page value gets updated to UI
+  //     setName(person.name);
+  //     console.log('state values are: ', loading, name); // state changes are not immediately reflected in the console log because setState is asynchronous. When you call setName(person.name), it schedules an update to the name state variable, but it does not immediately change the value of name. Therefore, when you log the state values right after calling setName, you will see the old values of loading and name instead of the updated ones. To see the updated state values, you can use a useEffect hook that depends on the name state variable, or you can log the values inside the then() callback after setting the state.
+  //   });
+  // }, []); //the empty array as the second argument means that this effect will only run once, when the component mounts
 
   // async await // this wont work because useeffect allows only function as first parameter but here we have an async keyword first.
   //   useEffect(async () => {
@@ -53,11 +95,11 @@ export function PersonScore() {
 
   const expensiveValue = useMemo(() => sillyExpensiveFunction(), []); //useMemo is a React hook that allows you to memoize the result of a function so that it is only re-computed when its dependencies change. In this case, the empty array as the second argument means that the expensiveValue will only be computed once, when the component mounts, and will not be re-computed on subsequent renders unless the dependencies change.
 
-  //usecallback() is to memoize the function adn not to re-create the function on re-render.
+  //usecallback() is to memoize the function and not to re-create the function on re-render.
   //Memoize & need not to re create the function.
-  const handleReset = useCallback(() => {
-    setScore(0);
-  }, []); //useCallback is a React hook that returns a memoized version of the callback function that only changes if one of the dependencies has changed. In this case, the empty array as the second argument means that the handleReset function will only be created once, when the component mounts, and will not be re-created on subsequent renders unless the dependencies change. This can help improve performance by preventing unnecessary re-renders of child components that depend on the handleReset function as a prop, such as the Reset component in this example.
+  // const handleReset = useCallback(() => {
+  //   setScore(0);
+  // }, []); //useCallback is a React hook that returns a memoized version of the callback function that only changes if one of the dependencies has changed. In this case, the empty array as the second argument means that the handleReset function will only be created once, when the component mounts, and will not be re-created on subsequent renders unless the dependencies change. This can help improve performance by preventing unnecessary re-renders of child components that depend on the handleReset function as a prop, such as the Reset component in this example.
 
   if (loading) {
     return <div>Loading...</div>;
@@ -77,12 +119,23 @@ export function PersonScore() {
         {name}'s score is {score}
       </h3>
       <p>Expensive value: {expensiveValue}</p>
-      <button ref={addButtonRef} onClick={() => setScore(score + 1)}>
+      <button
+        ref={addButtonRef}
+        //onClick={() => setScore(score + 1)}
+        onClick={() => dispatch({ type: 'increament' })}
+      >
         add
       </button>
-      <button onClick={() => setScore(score - 1)}>subtract</button>
+      <button
+        //onClick={() => setScore(score - 1)}
+        onClick={() => dispatch({ type: 'decrement' })}
+      >
+        subtract
+      </button>
       {/* <button onClick={() => setScore(0)}>reset</button> */}
-      <Reset onReset={handleReset} />
+      <Reset //onReset={handleReset}
+        onReset={() => dispatch({ type: 'reset' })}
+      />
     </div>
   );
 }
